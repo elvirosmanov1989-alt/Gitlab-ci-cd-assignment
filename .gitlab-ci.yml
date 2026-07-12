@@ -19,7 +19,7 @@ test:
 
   script: 
     - pip install -r python-app/requirements.txt
-    - pytest-python-app/tests
+    - pytest python-app/tests
 
   tags:
     - docker
