@@ -1,3 +1,10 @@
+workflow:
+  rules:
+    - changes:
+        - "README.md"
+      when: never
+    - when: always
+
 stages:
   - build
   - test
@@ -6,22 +13,22 @@ stages:
 build:
   stage: build
   image: docker:24.0.5
-
+  services:
+    - docker:24.0.5-dind
   script:
     - docker version
-    - docker build -t python-app:$CI_COMMIT_SHORT_SHA .
-
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
   tags:
     - docker
 
 test:
   stage: test
   image: python:3.12-slim
-
   script:
     - pip install -r python-app/requirements.txt
     - pytest python-app/tests
-
   tags:
     - docker
 
@@ -30,21 +37,15 @@ deploy:
   image:
     name: bitnami/kubectl:latest
     entrypoint: [""]
-
   script:
     - mkdir -p ~/.kube
     - echo "$KUBE_CONFIG" > ~/.kube/config
-
     - kubectl config get-contexts
-
-
     - sed -i "s|IMAGE_PLACEHOLDER|$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA|g" kubernetes/deployment.yaml
     - kubectl apply -f kubernetes/deployment.yaml
-    - kubectl apply -f kubernetes/service.yaml 
+    - kubectl apply -f kubernetes/service.yaml
   tags:
     - docker
-
   only:
     - main
-
   when: manual
