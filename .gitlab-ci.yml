@@ -1,5 +1,6 @@
 stages:
   - build
+  - test
 
 build:
   stage: build
@@ -8,6 +9,17 @@ build:
   script:
     - docker version
     - docker build -t python-app:$CI_COMMIT_SHORT_SHA .
+
+  tags:
+    - docker
+
+test:
+  stage: test
+  image: python:3.12-slim
+
+  script: 
+    - pip install -r python-app/requirements.txt
+    - pytest-python-app/tests
 
   tags:
     - docker
