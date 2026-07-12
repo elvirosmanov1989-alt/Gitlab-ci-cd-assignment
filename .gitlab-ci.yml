@@ -1,6 +1,7 @@
 stages:
   - build
   - test
+  - deploy
 
 build:
   stage: build
@@ -17,15 +18,26 @@ test:
   stage: test
   image: python:3.12-slim
 
-  script: 
+  script:
     - pip install -r python-app/requirements.txt
     - pytest python-app/tests
 
   tags:
     - docker
 
-  rules:
-    - changes:
-        - README.md
-      when: never
-    - when: always
+deploy:
+  stage: deploy
+  image: docker:24.0.5
+
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+
+  tags:
+    - docker
+
+  only:
+    - main
+
+  when: manual
