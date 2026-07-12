@@ -27,13 +27,13 @@ test:
 
 deploy:
   stage: deploy
-  image: image: bitnami/kubectl:latest
+  image: bitnami/kubectl:latest
 
   script:
     - mkdir -p ~/.kube
     - echo "$KUBE_CONFIG" > ~/.kube/config
 
-    - kubcectl config get-contexts
+    - kubectl config get-contexts
 
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
     - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
